@@ -116,8 +116,9 @@ async function sendOnce(sessionId, msisdn, text, alias) {
  * store the real reason when a message does not go out.
  */
 export async function sendMobitelSms(rawPhone, message) {
-  const username = process.env.MOBITEL_ESMS_USERNAME || '';
-  const password = process.env.MOBITEL_ESMS_PASSWORD || '';
+  const stripQuotes = (value) => String(value || '').trim().replace(/^["']|["']$/g, '');
+  const username = stripQuotes(process.env.MOBITEL_ESMS_USERNAME);
+  const password = stripQuotes(process.env.MOBITEL_ESMS_PASSWORD);
   if (!username || !password) {
     return { ok: false, detail: 'Mobitel SMS is not configured on Vercel (username/password missing)' };
   }
@@ -136,7 +137,7 @@ export async function sendMobitelSms(rawPhone, message) {
     const sessionXml = await soapCall(`<ws:createSession><user>${userXml}</user></ws:createSession>`);
     sessionId = firstTag(sessionXml, 'sessionId') || firstTag(sessionXml, 'return');
     if (!sessionId || sessionId.includes('<')) {
-      const result = { ok: false, detail: 'Mobitel login failed (check MOBITEL_ESMS_USERNAME / PASSWORD)' };
+      const result = { ok: false, detail: 'Mobitel rejected the ESMS login (wrong username/password, account not activated, or this server IP is not whitelisted by Mobitel). Contact Mobitel ESMS support.' };
       console.error('[sms]', result.detail);
       return result;
     }
